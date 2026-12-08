@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Crypto Lab</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>Crypto Lab</h1>
+  <p class="tagline">An interactive lab on hashing, encryption, password storage, and secure web design.</p>
+  <nav>
+    <a href="#lesson1">1. Hashing</a>
+    <a href="#lesson2">2. Encryption</a>
+    <a href="#lesson3">3. Passwords</a>
+    <a href="#lesson4">4. Site Security</a>
+  </nav>
+</header>
+
+<main>
+  <!-- lesson 1 -->
+  <section id="lesson1" class="lesson">
+    <h2>Lesson 1: Hashing and the Avalanche Effect</h2>
+    <p>A hash function turns any input into a fixed-size fingerprint. SHA-256 always outputs 256 bits (64 hex characters), whether you hash one letter or a whole book. It is one-way: you cannot turn the hash back into the input.</p>
+    <p>A good hash also has the <strong>avalanche effect</strong>. Change one character of the input and about half of the output bits flip, so two similar inputs give hashes that look nothing alike.</p>
+    <div class="demo">
+      <label for="hashA">Input A</label>
+      <input id="hashA" type="text" value="hello world">
+      <div class="hash" id="outA"></div>
+      <label for="hashB">Input B</label>
+      <input id="hashB" type="text" value="hello worle">
+      <div class="hash" id="outB"></div>
+      <p id="flipText"></p>
+      <div class="bar"><div class="bar-fill" id="flipBar"></div></div>
+    </div>
+    <div class="try">
+      <h3>Try this</h3>
+      <ul>
+        <li>Change one letter in Input B. How many bits flip? (Changed hex digits are highlighted.)</li>
+        <li>Make both inputs exactly the same. What happens?</li>
+        <li>Paste a whole paragraph into Input A. Does the hash get any longer?</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- lesson 2 -->
+  <section id="lesson2" class="lesson">
+    <h2>Lesson 2: Encryption vs. Hashing (and Tamper Detection)</h2>
+    <p>Hashing is one-way. Encryption is two-way: with the right key you get the original message back. This lab uses <strong>AES-GCM</strong>, which also attaches an authentication tag. If anyone changes even one bit of the ciphertext, decryption refuses to work.</p>
+    <p>Instead of typing a raw key, you type a passphrase. <strong>PBKDF2</strong> turns it into a 256-bit AES key using a random salt and 100,000 rounds of hashing.</p>
+    <div class="demo">
+      <label for="encMsg">Secret message</label>
+      <input id="encMsg" type="text" value="Meet at the library at 7">
+      <label for="encPass">Passphrase</label>
+      <input id="encPass" type="text" value="correct horse battery staple">
+      <button id="encBtn">Encrypt</button>
+      <div class="out-grid">
+        <span>Salt</span><code id="encSalt">-</code>
+        <span>IV</span><code id="encIv">-</code>
+        <span>Ciphertext</span><code id="encCt">-</code>
+      </div>
+      <label for="decPass">Passphrase to decrypt with</label>
+      <input id="decPass" type="text" value="correct horse battery staple">
+      <button id="decBtn">Decrypt</button>
+      <button id="tamperBtn" class="danger">Tamper (flip 1 bit)</button>
+      <p id="decResult" class="result"></p>
+    </div>
+    <table>
+      <tr><th></th><th>Hashing (SHA-256)</th><th>Encryption (AES-GCM)</th></tr>
+      <tr><td>Direction</td><td>One-way</td><td>Two-way, if you have the key</td></tr>
+      <tr><td>Needs a key?</td><td>No</td><td>Yes</td></tr>
+      <tr><td>Output size</td><td>Always 256 bits</td><td>Same as the message, plus a 16-byte tag</td></tr>
+      <tr><td>Used for</td><td>Fingerprints, integrity checks, password storage</td><td>Keeping data secret</td></tr>
+    </table>
+    <div class="try">
+      <h3>Try this</h3>
+      <ul>
+        <li>Change one letter of the decrypt passphrase, then decrypt.</li>
+        <li>Click Encrypt twice on the same message. Why is the ciphertext different each time?</li>
+        <li>Encrypt, click Tamper, then decrypt.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- lesson 3 -->
+  <section id="lesson3" class="lesson">
+    <h2>Lesson 3: Why Fast Hashes Are Bad for Passwords</h2>
+    <p>Websites should never store your real password. They store a hash of it. But if the database leaks, attackers run a <strong>dictionary attack</strong>: they hash every word in a list of common passwords and check for a match.</p>
+    <p>SHA-256 is designed to be fast, which helps the attacker. PBKDF2 hashes the password thousands of times on purpose, so every guess costs the attacker more time. Both attackers below use the same list of 1,000 common-style passwords.</p>
+    <div class="demo">
+      <label for="target">Victim's password</label>
+      <input id="target" type="text" value="sunshine123">
+      <button id="randomBtn">Pick a random one from the list</button>
+      <label for="iters">PBKDF2 iterations</label>
+      <select id="iters">
+        <option value="10000">10,000</option>
+        <option value="100000" selected>100,000</option>
+        <option value="600000">600,000 (OWASP recommendation)</option>
+      </select>
+      <button id="raceBtn">Start the race</button>
+      <button id="stopBtn" class="danger">Stop</button>
+
+      <h3>Leaked database</h3>
+      <div class="out-grid">
+        <span>SHA-256 hash</span><code id="leakSha">-</code>
+        <span>PBKDF2 salt</span><code id="leakSalt">-</code>
+        <span>PBKDF2 hash</span><code id="leakPb">-</code>
+      </div>
+
+      <div class="race">
+        <div class="lane">
+          <h3>Attacker 1: SHA-256</h3>
+          <div class="bar"><div class="bar-fill" id="shaBar"></div></div>
+          <p id="shaStats"></p>
+        </div>
+        <div class="lane">
+          <h3>Attacker 2: PBKDF2</h3>
+          <div class="bar"><div class="bar-fill" id="pbBar"></div></div>
+          <p id="pbStats"></p>
+        </div>
+      </div>
+      <p id="raceSummary" class="result"></p>
+    </div>
+    <p>Real attackers use GPUs that try billions of SHA-256 guesses per second, so your browser is much slower than a real attack. The point is the <em>gap</em> between the two lanes.</p>
+    <div class="try">
+      <h3>Try this</h3>
+      <ul>
+        <li>Switch to 600,000 iterations and race again.</li>
+        <li>Use <code>password</code> as the victim's password. Does slow hashing save it? (Slow hashing buys time, but a terrible password is still guessed first.)</li>
+        <li>Use a long passphrase like <code>violet-tractor-moon-42</code>. What happens when it's not on the list?</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- lesson 4 -->
+  <section id="lesson4" class="lesson">
+    <h2>Lesson 4: How This Site Is Secured</h2>
+    <p>This lab practices what it teaches. The page has a <strong>Content Security Policy (CSP)</strong>, a list of rules telling the browser what it's allowed to load and run:</p>
+    <pre><code>default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'</code></pre>
+    <table>
+      <tr><th>Rule</th><th>What it does</th></tr>
+      <tr><td><code>default-src 'self'</code></td><td>Fallback rule: only load things from this site.</td></tr>
+      <tr><td><code>script-src 'self'</code></td><td>Only run JavaScript files hosted here. Inline scripts and onclick-style handlers are blocked.</td></tr>
+      <tr><td><code>style-src 'self'</code></td><td>Only use this site's CSS file. Inline styles are blocked.</td></tr>
+      <tr><td><code>img-src 'self'</code></td><td>Only load images from this site.</td></tr>
+      <tr><td><code>object-src 'none'</code></td><td>No plugins or embedded objects at all.</td></tr>
+      <tr><td><code>base-uri 'none'</code></td><td>Stops an attacker from adding a &lt;base&gt; tag that redirects every relative link.</td></tr>
+      <tr><td><code>form-action 'none'</code></td><td>This site has no forms that submit anywhere, so an injected fake login form can't send data out.</td></tr>
+    </table>
+    <p>The most common web attack is <strong>cross-site scripting (XSS)</strong>, where an attacker sneaks their own JavaScript into a page. With <code>script-src 'self'</code>, even if injected code gets onto the page, the browser refuses to run it.</p>
+    <h3>Other security choices</h3>
+    <ul>
+      <li>All JavaScript lives in separate files, so the strict CSP doesn't break the site.</li>
+      <li>Results are shown with <code>textContent</code>, never <code>innerHTML</code>, so user input is treated as text, not code.</li>
+      <li>No third-party libraries or CDNs, so there's no outside code that could be compromised.</li>
+      <li>All crypto uses the browser's built-in Web Crypto API instead of homemade crypto.</li>
+      <li>Served over HTTPS by GitHub Pages, and nothing you type is ever sent to a server.</li>
+    </ul>
+    <p><strong>Limits:</strong> GitHub Pages doesn't allow custom HTTP headers, and a CSP in a meta tag can't use <code>frame-ancestors</code> (clickjacking protection). A real production site would send the CSP as a header.</p>
+    <div class="demo">
+      <h3>Try to attack this page</h3>
+      <p>Each button tries a real XSS-style injection. Watch the CSP block it.</p>
+      <p class="tip">Want to see the browser's side? Right-click the page, choose <strong>Inspect</strong>, then open the <strong>Console</strong> tab (or press <code>Ctrl+Shift+J</code> on Windows, <code>Cmd+Option+J</code> on Mac). Click the buttons and you'll see the CSP violation errors appear in red.</p>
+      <button id="injScript" class="danger">Inject an inline script</button>
+      <button id="injHandler" class="danger">Inject an onerror handler</button>
+      <button id="injStyle" class="danger">Inject an inline style</button>
+      <ul id="cspLog"></ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Built by Chiara Slater for CS 2910, Fall 2026. Built with help from Claude (Anthropic AI).</p>
+</footer>
+
+<script src="js/wordlist.js"></script>
+<script src="js/helpers.js"></script>
+<script src="js/lesson1.js"></script>
+<script src="js/lesson2.js"></script>
+<script src="js/lesson3.js"></script>
+<script src="js/lesson4.js"></script>
+</body>
+</html>
